@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#087f8c">
+<title>ภารกิจตาวิเศษ — เกมรอดทุกคลิก</title>
+<style>
+:root{--teal:#087f8c;--teal2:#12a6a0;--ink:#16333b;--muted:#60777d;--bg:#eef8f8;--card:#fff;--line:#d8e8e9;--good:#13834b;--bad:#c34242;--gold:#f4b942}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#e8f8f5,#edf3ff);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+.wrap{max-width:1000px;margin:auto;padding:16px}.hero{background:linear-gradient(120deg,#087f8c,#19aaa0);color:white;padding:22px;border-radius:22px;box-shadow:0 10px 30px #087f8c22}
+h1{margin:0;font-size:clamp(25px,5vw,38px)}.sub{opacity:.92;margin-top:7px}.mascot{font-size:42px;float:right}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:17px;margin-top:14px;box-shadow:0 5px 18px #153b4210}
+h2{font-size:20px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;font-weight:650;font-size:14px;margin:8px 0 5px}input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;font:inherit;background:#fff;color:var(--ink)}
+button{border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:750;cursor:pointer;background:var(--teal);color:white}
+button.secondary{background:#e5f2f3;color:var(--teal)}button.danger{background:#b63e45}button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.muted{color:var(--muted);font-size:13px}.hidden{display:none!important}
+.pill{display:inline-block;padding:5px 10px;border-radius:99px;background:#e7f4f4;color:var(--teal);font-size:12px;font-weight:750}
+.scoreboard{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.team{border:2px solid var(--line);border-radius:15px;padding:13px;text-align:center;background:#fff}.team .pts{font-size:32px;font-weight:850;color:var(--teal)}.team .name{font-weight:800}.team.lead{border-color:var(--gold);background:#fffaf0}
+.status{padding:10px 12px;border-radius:11px;background:#f0f7f7;font-size:14px;margin-top:10px}
+.qhead{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.option{width:100%;text-align:left;background:#f3f8f8;color:var(--ink);border:1px solid var(--line);margin:6px 0;font-weight:600}
+.option.selected{outline:3px solid #70c8c3;background:#e1f6f3}.option.correct{background:#e4f6e9;border-color:#79bd8c}.option.wrong{background:#ffeded;border-color:#e1a1a1}
+.bar{height:10px;background:#e4eeee;border-radius:20px;overflow:hidden;margin:10px 0}.bar>div{height:100%;background:var(--teal2);width:0%;transition:width .3s}
+.kpi{display:flex;gap:10px;flex-wrap:wrap}.kpi>div{background:#f1f8f8;border-radius:12px;padding:9px 13px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:650px){.wrap{padding:10px}.grid{grid-template-columns:1fr}.scoreboard{gap:6px}.team{padding:9px 4px}.team .pts{font-size:25px}.team .name{font-size:13px}.hero{padding:17px}.card{padding:13px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero"><div class="mascot">👁️‍🗨️</div><h1>ภารกิจตาวิเศษ</h1><div style="font-size:22px;font-weight:850">รอดทุกคลิก!</div><div class="sub">เกมรู้เท่าทันภัยออนไลน์ • 3 ทีม • 10 ข้อ • ไม่เกิน 20 นาที</div></header>
+
+<section class="card" id="setup">
+<h2>🛠️ ตั้งค่าห้องแข่งขัน (สำหรับครู)</h2>
+<div class="muted">เชื่อมต่อ Firebase Realtime Database เพื่อให้คะแนนและสถานะอัปเดตพร้อมกันทุกเครื่อง</div>
+<div class="grid">
+<div><label>Firebase API Key</label><input id="apiKey" placeholder="ใส่ apiKey จาก Firebase"></div>
+<div><label>Firebase Project ID</label><input id="projectId" placeholder="เช่น magic-eye-class"></div>
+<div><label>Firebase App ID</label><input id="appId" placeholder="1:123456789:web:abcdef"></div>
+<div><label>Firebase Database URL</label><input id="databaseURL" placeholder="https://...firebasedatabase.app"></div>
+<div><label>รหัสห้อง (4–8 ตัวอักษร)</label><input id="roomCode" maxlength="8" placeholder="เช่น EYE2569"></div>
+</div>
+<div class="actions"><button id="connectBtn">เชื่อมต่อ Firebase</button><button class="secondary" id="demoBtn">ทดลองโหมดสาธิตในเครื่องนี้</button></div>
+<div class="status" id="connection">ยังไม่ได้เชื่อมต่อ</div>
+<div class="muted" style="margin-top:8px">หมายเหตุ: โหมดสาธิตใช้ทดสอบบนเครื่องเดียว คะแนนจะไม่ซิงก์ไปยังเครื่องอื่น</div>
+</section>
+
+<section class="card hidden" id="join">
+<h2>👥 เข้าร่วมห้องแข่งขัน</h2>
+<div class="grid">
+<div><label>ชื่อทีม</label><select id="teamSelect"><option value="A">ทีมที่ 1 — ตาวิเศษ</option><option value="B">ทีมที่ 2 — นักสืบไซเบอร์</option><option value="C">ทีมที่ 3 — นักพิทักษ์คลิก</option></select></div>
+<div><label>บทบาทการใช้งาน</label><select id="role"><option value="host">ครู / ผู้ควบคุมเกม</option><option value="team">ตัวแทนทีม (1 เครื่องต่อทีม)</option><option value="display">จอแสดงคะแนน</option></select></div>
+</div>
+<div class="actions"><button id="enterBtn">เข้าสู่ห้องแข่งขัน</button></div>
+<div class="status">แนะนำ: ใช้ 1 เครื่องเป็นเครื่องครู และ 1 เครื่องต่อตัวแทนแต่ละทีม สมาชิก 20–30 คนต่อทีมร่วมอภิปรายและให้ตัวแทนกดคำตอบ</div>
+</section>
+
+<section class="card hidden" id="game">
+<div class="qhead"><div><span class="pill" id="roomBadge">ห้อง</span> <span class="pill" id="roleBadge">บทบาท</span></div><div class="pill" id="clock">เหลือเวลา 20:00</div></div>
+<h2 style="margin-top:12px">🏆 คะแนนรวมแบบ Real-time</h2>
+<div class="scoreboard" id="scoreboard"></div>
+<div class="bar"><div id="totalProgress"></div></div>
+<div class="muted" id="gameStatus">รอครูเริ่มเกม</div>
+<div class="card" id="questionCard">
+<div class="qhead"><span class="pill" id="stage">ด่าน 1/5</span><span class="pill" id="qnumber">ข้อ 1/10</span></div>
+<h2 id="questionText" style="margin-top:12px">รอเริ่มเกม</h2>
+<p class="muted" id="scenario"></p>
+<div id="options"></div>
+<div class="status hidden" id="explanation"></div>
+</div>
+<div class="actions" id="hostControls">
+<button id="startBtn">▶ เริ่มเกม</button><button class="secondary" id="revealBtn" disabled>เฉลยคำตอบ</button><button class="secondary" id="nextBtn" disabled>ข้อต่อไป →</button><button class="danger" id="endBtn">จบเกม</button>
+</div>
+<div class="status" id="teamStatus">เลือกทีมเพื่อส่งคำตอบ</div>
+<div class="actions"><button class="secondary" id="copyRoom">คัดลอกรหัสห้อง</button><button class="secondary" id="resetBtn">รีเซ็ตคะแนน (ครู)</button></div>
+</section>
+<footer>สื่อการเรียนรู้เพื่อการใช้เทคโนโลยีอย่างปลอดภัย • ภารกิจตาวิเศษ</footer>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getDatabase,ref,set,update,onValue,runTransaction,get} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const $=id=>document.getElementById(id);
+const teams={A:"ทีมที่ 1 — ตาวิเศษ",B:"ทีมที่ 2 — นักสืบไซเบอร์",C:"ทีมที่ 3 — นักพิทักษ์คลิก"};
+const data=[
+{stage:"🔐 ด่าน 1: ป้องกันตัวจากภัยออนไลน์",q:"มีคนส่งข้อความมาชวนเช่าบัญชีธนาคาร โดยให้ค่าตอบแทนเดือนละ 1,000 บาท ทีมควรทำอย่างไร?",s:"สถานการณ์: คนแปลกหน้าเสนอเงินแลกกับการใช้บัญชีธนาคารของเรา",o:["ตอบตกลง เพราะได้เงินโดยไม่ต้องทำงาน","ส่งเลขบัญชีและรหัสผ่านให้ทันที","ปฏิเสธ ไม่ให้ข้อมูลบัญชี และแจ้งผู้ปกครองหรือครู","ให้เพื่อนลองทำก่อน"],a:2,e:"ควรปฏิเสธและไม่เปิดเผยข้อมูลบัญชี การให้ผู้อื่นใช้บัญชีอาจทำให้บัญชีถูกนำไปเกี่ยวข้องกับการกระทำความผิดได้"},
+{stage:"🔐 ด่าน 1: ป้องกันตัวจากภัยออนไลน์",q:"มีข้อความแจ้งว่าได้รับรางวัล แต่ต้องกดลิงก์และกรอกรหัสผ่าน ทีมควรทำอย่างไร?",s:"สถานการณ์: ผู้ส่งเป็นบัญชีที่ไม่รู้จักและเราไม่ได้ร่วมกิจกรรมใด ๆ",o:["กดลิงก์และกรอกข้อมูลเพื่อรับรางวัล","ส่งรหัสผ่านให้ผู้ส่งทางแชต","ไม่กรอกข้อมูล ตรวจสอบความน่าเชื่อถือ และปรึกษาผู้ใหญ่","ส่งลิงก์ต่อให้เพื่อนลองก่อน"],a:2,e:"อย่าเปิดเผยรหัสผ่านหรือข้อมูลส่วนตัวผ่านลิงก์ที่ไม่น่าเชื่อถือ ควรตรวจสอบผู้ส่งและขอคำปรึกษาจากผู้ใหญ่"},
+{stage:"📰 ด่าน 2: หยุดก่อนแชร์",q:"เพื่อนส่งข่าวว่าโรงเรียนจะปิดหลายวัน แต่ไม่มีแหล่งที่มา ทีมควรทำอย่างไร?",s:"สถานการณ์: ข่าวถูกส่งต่อในกลุ่ม LINE อย่างรวดเร็ว",o:["แชร์ต่อทันทีเพื่อให้ทุกคนรู้","ตรวจสอบกับประกาศจากโรงเรียนหรือแหล่งข้อมูลที่เชื่อถือได้ก่อน","เติมข้อความให้ข่าวน่าสนใจแล้วแชร์","ส่งต่อโดยเขียนว่าไม่แน่ใจว่าจริงไหม"],a:1,e:"ควรตรวจสอบข้อเท็จจริงก่อนเผยแพร่ ไม่ควรส่งต่อข้อมูลที่ยังไม่ยืนยัน"},
+{stage:"📰 ด่าน 2: หยุดก่อนแชร์",q:"เพื่อนส่งข้อมูลที่รู้อยู่แล้วว่าเป็นข่าวปลอมมาให้ ทีมควรทำอย่างไร?",s:"สถานการณ์: สมาชิกบางคนเสนอให้แชร์ต่อเพื่อความสนุก",o:["แชร์ต่อเพราะไม่ได้เป็นคนเขียนข่าวเอง","ส่งต่อให้หลายกลุ่มเพื่อเตือนภัยโดยไม่ตรวจสอบ","ไม่แชร์ต่อ และแจ้งผู้ส่งว่าควรตรวจสอบข้อมูล","แก้ไขข่าวเล็กน้อยแล้วนำไปโพสต์ใหม่"],a:2,e:"ไม่ควรแชร์หรือส่งต่อข้อมูลเท็จ การเผยแพร่ข้อมูลบางประเภทอาจมีความรับผิดตามกฎหมาย"},
+{stage:"💬 ด่าน 3: หยุดบูลลี่ หยุดทำร้าย",q:"นักเรียนนำภาพเพื่อนมาตัดต่อให้ดูน่าอับอายแล้วโพสต์ลง TikTok ทีมควรทำอย่างไร?",s:"สถานการณ์: ภาพถูกเผยแพร่จนเพื่อนรู้สึกอับอายและเสียชื่อเสียง",o:["กดไลก์และแชร์เพราะเป็นเรื่องตลก","ทำภาพตัดต่อของคนอื่นกลับ","ไม่แชร์ต่อ เก็บหลักฐาน และแจ้งครูหรือผู้ปกครอง","ดาวน์โหลดภาพไปเล่นกับเพื่อน"],a:2,e:"การตัดต่อภาพผู้อื่นแล้วเผยแพร่ในลักษณะที่ทำให้เสียชื่อเสียง ถูกดูหมิ่น หรืออับอาย อาจเข้าข่าย พ.ร.บ.คอมพิวเตอร์ฯ มาตรา 16"},
+{stage:"💬 ด่าน 3: หยุดบูลลี่ หยุดทำร้าย",q:"เพื่อนโพสต์ข้อความกล่าวหานักเรียนอีกคนบน Facebook จนเสียชื่อเสียง ทีมควรเข้าใจอย่างไร?",s:"สถานการณ์: ข้อความถูกเผยแพร่ให้บุคคลอื่นเห็น",o:["โพสต์อะไรก็ได้เพราะเป็นบัญชีของตนเอง","การใส่ความผู้อื่นต่อบุคคลที่สามอาจเข้าข่ายหมิ่นประมาท","ถ้าเป็นเรื่องจริงจะไม่มีความผิดทุกกรณี","ถ้าลบโพสต์แล้วจะไม่มีความรับผิดเสมอไป"],a:1,e:"การใส่ความผู้อื่นต่อบุคคลที่สามจนทำให้เสียชื่อเสียงอาจเป็นความผิดฐานหมิ่นประมาท"},
+{stage:"©️ ด่าน 4: นักสืบลิขสิทธิ์",q:"ทีมต้องการใช้เพลงของศิลปินร่วมสมัยประกอบคลิปซ้อมรำเพื่อโพสต์ลง TikTok ควรทำอย่างไร?",s:"สถานการณ์: เพลงเป็นผลงานที่มีเจ้าของลิขสิทธิ์",o:["นำมาใช้ได้เสมอเพราะเป็นคลิปการศึกษา","นำมาใช้ได้หากคลิปสั้นกว่า 1 นาที","ตรวจสอบสิทธิและขออนุญาตเมื่อจำเป็นก่อนนำมาใช้","ลบชื่อศิลปินออกก่อนโพสต์"],a:2,e:"เพลงร่วมสมัยอาจมีเจ้าของลิขสิทธิ์ ควรตรวจสอบสิทธิการใช้งานก่อนเผยแพร่"},
+{stage:"©️ ด่าน 4: นักสืบลิขสิทธิ์",q:"ทีมพบภาพชุดโขนของช่างฝีมือคนอื่น ต้องการนำไปโพสต์โดยระบุว่าเป็นผลงานของทีม ควรทำอย่างไร?",s:"สถานการณ์: ภาพถ่ายและผลงานเป็นของผู้อื่น",o:["โพสต์ได้เพราะพบภาพในอินเทอร์เน็ต","โพสต์โดยอ้างว่าเป็นผู้สร้างผลงานเอง","ไม่แอบอ้าง ขออนุญาตใช้เมื่อจำเป็น และให้เครดิตเจ้าของผลงาน","ตัดลายน้ำออกก่อนเผยแพร่"],a:2,e:"ไม่ควรแอบอ้างผลงานผู้อื่นเป็นของตนเอง การให้เครดิตไม่ใช่สิ่งทดแทนการขออนุญาตในทุกกรณี"},
+{stage:"🎭 ด่าน 5: ปกป้องศิลปวัฒนธรรม",q:"ผู้ชมแอบบันทึกการแสดงโขนของวิทยาลัย แล้วนำคลิปเต็มไปหารายได้บน YouTube โดยไม่ได้รับอนุญาต ทีมควรเข้าใจอย่างไร?",s:"สถานการณ์: การแสดงเป็นผลงานของนักแสดงและมีสิทธิที่กฎหมายคุ้มครอง",o:["ทำได้เสมอเพราะผู้ชมอยู่ในงาน","อาจละเมิดสิทธิของนักแสดงและเจ้าของสิทธิในการแสดง","ทำได้ถ้าไม่ได้ตัดต่อคลิป","ทำได้ถ้าใส่ชื่อวิทยาลัยในคำอธิบาย"],a:1,e:"สิทธิของนักแสดงได้รับความคุ้มครอง การบันทึกและเผยแพร่การแสดงโดยไม่ได้รับอนุญาตอาจละเมิดสิทธิ"},
+{stage:"🎭 ด่าน 5: ปกป้องศิลปวัฒนธรรม",q:"ทีมพบว่ามีคนข่มขู่ว่าจะเผยแพร่ภาพส่วนตัว หากไม่โอนเงินให้ ทีมควรทำอย่างไร?",s:"สถานการณ์: ผู้เสียหายถูกข่มขู่เรียกเงินเพื่อแลกกับการไม่เผยแพร่ภาพ",o:["โอนเงินให้ทันทีและห้ามบอกใคร","ต่อรองและส่งภาพเพิ่มเติม","เก็บหลักฐาน ไม่โอนเงิน และรีบแจ้งผู้ปกครอง ครู หรือเจ้าหน้าที่","โพสต์ประจานผู้ข่มขู่พร้อมข้อมูลส่วนตัว"],a:2,e:"การข่มขู่เพื่อเรียกเงินอาจเข้าข่ายความผิด ควรเก็บหลักฐานและขอความช่วยเหลือจากผู้ใหญ่หรือเจ้าหน้าที่"}
+];
+let app,db,auth,room,role,team,local=false,unsub=null,roomData=null,localState={status:"lobby",index:0,startedAt:0,deadline:0,teams:{A:{score:0},B:{score:0},C:{score:0}},answers:{}},timer=null;
+const roomRef=()=>ref(db,`rooms/${room}`);
+function say(t){$("connection").textContent=t}
+function renderScores(state){
+ const board=$("scoreboard");board.innerHTML="";
+ const vals=["A","B","C"].map(k=>({k,score:state.teams?.[k]?.score||0}));
+ const max=Math.max(...vals.map(x=>x.score));
+ vals.forEach(x=>{const d=document.createElement("div");d.className="team"+(x.score===max&&x.score>0?" lead":"");d.innerHTML=`<div class="name">${teams[x.k]}</div><div class="pts">${x.score}</div><div class="muted">คะแนน</div>`;board.append(d)});
+ $("totalProgress").style.width=((state.index||0)/10*100)+"%";
+}
+function render(state){
+ roomData=state;renderScores(state);
+ $("roomBadge").textContent="ห้อง "+room;$("roleBadge").textContent=role==="host"?"ครูผู้ควบคุม":role==="display"?"จอแสดงผล":teams[team];
+ const idx=state.index||0;
+ if(state.status==="lobby"){$("gameStatus").textContent="รอครูเริ่มเกม";$("questionText").textContent="พร้อมหรือยัง?";$("scenario").textContent="เมื่อครูเริ่มเกม คำถามจะปรากฏที่นี่";$("options").innerHTML="";$("stage").textContent="เตรียมตัว";$("qnumber").textContent="10 ข้อ";return}
+ if(state.status==="ended"||idx>=10){$("gameStatus").textContent="เกมสิ้นสุดแล้ว";$("questionText").textContent="🏆 จบภารกิจ!";$("scenario").textContent="ดูตารางคะแนนรวมด้านบนเพื่อทราบผลการแข่งขัน";$("options").innerHTML="";return}
+ const q=data[idx];$("gameStatus").textContent=state.status==="revealed"?"เฉลยแสดงแล้ว — เตรียมข้อต่อไป":"ทีมปรึกษากันและส่งคำตอบก่อนหมดเวลา";
+ $("stage").textContent=q.stage;$("qnumber").textContent=`ข้อ ${idx+1}/10`;$("questionText").textContent=q.q;$("scenario").textContent=q.s;
+ const opt=$("options");opt.innerHTML="";
+ q.o.forEach((v,i)=>{const b=document.createElement("button");b.className="option";b.textContent=String.fromCharCode(65+i)+". "+v;b.disabled=role!=="team"||state.status!=="playing"||!!state.answers?.[idx]?.[team];b.onclick=()=>submit(i);if(state.status==="revealed"&&i===q.a)b.classList.add("correct");opt.append(b)});
+ const answer=state.answers?.[idx]?.[team];
+ $("teamStatus").textContent=role==="team"?(answer!==undefined?"ทีมส่งคำตอบแล้ว รอเฉลย":"ทีมของคุณ: "+teams[team]+" — เลือกคำตอบด้านบน"):"สถานะคำตอบ: "+["A","B","C"].map(k=>teams[k]+": "+(state.answers?.[idx]?.[k]!==undefined?"ส่งแล้ว":"รอคำตอบ")).join(" • ");
+ $("explanation").classList.toggle("hidden",state.status!=="revealed");
+ $("explanation").textContent=state.status==="revealed"?"เฉลย: "+String.fromCharCode(65+q.a)+". "+q.o[q.a]+" — "+q.e:"";
+ $("startBtn").disabled=role!=="host"||state.status==="playing";
+ $("revealBtn").disabled=role!=="host"||state.status!=="playing";
+ $("nextBtn").disabled=role!=="host"||state.status!=="revealed";
+ $("endBtn").disabled=role!=="host";
+ $("resetBtn").disabled=role!=="host";
+}
+async function writeState(patch){if(local){Object.assign(localState,patch);render(localState);return}await update(roomRef(),patch)}
+async function submit(choice){
+ if(local){const a={...(localState.answers?.[localState.index]||{}),[team]:choice};localState.answers[localState.index]=a;render(localState);return}
+ const idx=roomData.index,q=data[idx];
+ const ansRef=ref(db,`rooms/${room}/answers/${idx}/${team}`);
+ const result=await runTransaction(ansRef,current=>current===null?choice:undefined);
+ if(!result.committed){alert("ทีมของคุณได้ส่งคำตอบแล้ว");return}
+ if(choice===q.a)await runTransaction(ref(db,`rooms/${room}/teams/${team}/score`),v=>(v||0)+10);
+}
+function startTimer(){
+ clearInterval(timer);timer=setInterval(()=>{
+ let left=1200;
+ if(roomData?.status==="playing"&&roomData.deadline)left=Math.max(0,Math.ceil((roomData.deadline-Date.now())/1000));
+ else if(roomData?.startedAt)left=Math.max(0,Math.ceil((1200000-(Date.now()-roomData.startedAt))/1000));
+ $("clock").textContent=`เหลือเวลา ${String(Math.floor(left/60)).padStart(2,"0")}:${String(left%60).padStart(2,"0")}`;
+ if(left===0&&role==="host"&&roomData?.status==="playing")reveal();
+ },500);
+}
+async function reveal(){
+ const idx=roomData.index;
+ if(local){localState.status="revealed";render(localState);return}
+ await update(roomRef(),{status:"revealed"});
+}
+async function connect(){
+ const config={apiKey:$("apiKey").value.trim(),projectId:$("projectId").value.trim(),databaseURL:$("databaseURL").value.trim(),authDomain:$("projectId").value.trim()+".firebaseapp.com",appId:$("appId").value.trim()};
+ if(!config.apiKey||!config.projectId||!config.databaseURL||!config.appId){say("กรุณากรอก Firebase API Key, Project ID, App ID และ Database URL ให้ครบ");return}
+ try{app=initializeApp(config);auth=getAuth(app);await signInAnonymously(auth);db=getDatabase(app);room=$("roomCode").value.trim().toUpperCase();if(!room){say("กรุณากำหนดรหัสห้อง");return}
+ const rr=roomRef(),snap=await get(rr);
+ if(!snap.exists())await set(rr,{status:"lobby",index:0,startedAt:0,deadline:0,teams:{A:{score:0},B:{score:0},C:{score:0}},answers:{}});
+ unsub=onValue(rr,s=>{if(s.exists())render(s.val())});
+ local=false;say("เชื่อมต่อสำเร็จ • ห้อง "+room);$("join").classList.remove("hidden");$("setup").classList.add("hidden");
+ }catch(e){say("เชื่อมต่อไม่สำเร็จ: "+e.message+" — ตรวจสอบ Firebase config และเปิด Anonymous Authentication")}
+}
+function demo(){local=true;room="DEMO";roomData=localState;$("setup").classList.add("hidden");$("join").classList.remove("hidden");say("โหมดสาธิตบนเครื่องนี้ (ไม่ซิงก์ข้ามเครื่อง)")}
+$("connectBtn").onclick=connect;$("demoBtn").onclick=demo;
+$("enterBtn").onclick=()=>{team=$("teamSelect").value;role=$("role").value;$("join").classList.add("hidden");$("game").classList.remove("hidden");$("hostControls").classList.toggle("hidden",role!=="host");if(local)render(localState);startTimer()};
+$("startBtn").onclick=async()=>{const now=Date.now();await writeState({status:"playing",index:0,startedAt:now,deadline:now+1200000,answers:{}})};
+$("revealBtn").onclick=reveal;
+$("nextBtn").onclick=async()=>{const n=roomData.index+1;if(n>=10)await writeState({status:"ended",index:10});else await writeState({status:"playing",index:n})};
+$("endBtn").onclick=async()=>{if(confirm("ยืนยันจบเกม?"))await writeState({status:"ended"})};
+$("resetBtn").onclick=async()=>{if(confirm("รีเซ็ตคะแนนและคำตอบทั้งหมด?"))await writeState({status:"lobby",index:0,startedAt:0,deadline:0,teams:{A:{score:0},B:{score:0},C:{score:0}},answers:{}})};
+$("copyRoom").onclick=async()=>{try{await navigator.clipboard.writeText(room);alert("คัดลอกรหัสห้องแล้ว: "+room)}catch{alert("รหัสห้อง: "+room)}};
+})();
+</script>
+</body>
+</html>
